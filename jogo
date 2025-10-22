@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jogo Pega-Pega Avançado com Ranking</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      font-family: 'Poppins', sans-serif;
+      color: #eee;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      block-size: 100vh;
+      justify-content: center;
+    }
+
+    #gameArea {
+      position: relative;
+      inline-size: 900px;
+      block-size: 650px;
+      background: #1e2f3f;
+      border-radius: 15px;
+      box-shadow: 0 0 25px #00c8ffcc;
+      overflow: hidden;
+      cursor: none;
+      border: 3px solid #00c8ffaa;
+      filter: drop-shadow(0 0 6px #00f6ff);
+    }
+
+    .player, .enemy, .point, .hardPoint {
+      position: absolute;
+      border-radius: 50%;
+      transition: box-shadow 0.3s ease;
+    }
+    .player {
+      inline-size: 50px;
+      block-size: 50px;
+      background: radial-gradient(circle at center, #00ff99, #009966);
+      box-shadow: 0 0 15px #00ff99aa;
+      z-index: 20;
+      border: 3px solid #00ff99;
+    }
+
+    .enemy {
+      inline-size: 50px;
+      block-size: 50px;
+      background: radial-gradient(circle at center, #ff4444, #aa2222);
+      box-shadow: 0 0 20px #ff4444bb;
+      border: 3px solid #ff2222;
+      z-index: 19;
+    }
+
+    /* Pontos fáceis (amarelo) */
+    .point {
+      inline-size: 25px;
+      block-size: 25px;
+      background: radial-gradient(circle at center, #fff900, #b5a700);
+      box-shadow: 0 0 10px #fff900cc;
+      border: 2px solid #b5a700;
+      z-index: 10;
+    }
+
+    /* Pontos difíceis (azul) */
+    .hardPoint {
+      inline-size: 20px;
+      block-size: 20px;
+      background: radial-gradient(circle at center, #0099ff, #004477);
+      box-shadow: 0 0 15px #0099ffcc;
+      border: 2px solid #003355;
+      z-index: 11;
+    }
+
+    #infoPanel {
+      margin-block-start: 20px;
+      inline-size: 900px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 22px;
+      letter-spacing: 1.1px;
+      color: #00f6ff;
+      font-weight: 600;
+      text-shadow: 0 0 8px #00f6ffaa;
+    }
+
+    #gameOver {
+      position: absolute;
+      inset-block-start: 35%;
+      inline-size: 100%;
+      font-size: 48px;
+      color: #ff5555;
+      text-shadow: 0 0 15px #ff2222cc;
+      text-align: center;
+      user-select: none;
+      display: none;
+      z-index: 30;
+    }
+
+    #restartBtn {
+      margin-block-start: 15px;
+      padding: 14px 40px;
+      font-size: 24px;
+      background: #00f6ff;
+      border: none;
+      border-radius: 10px;
+      color: #004455;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 0 12px #00f6ffcc;
+      transition: background 0.3s ease;
+      display: none;
+    }
+    #restartBtn:hover {
+      background: #00c8ff;
+      box-shadow: 0 0 20px #00c8ffdd;
+    }
+
+    /* Ranking Styles */
+    #ranking {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      transform: translate(-50%, -50%);
+      background: #002233dd;
+      padding: 25px 30px;
+      border-radius: 15px;
+      inline-size: 400px;
+      color: #00f6ff;
+      box-shadow: 0 0 25px #00f6ffcc;
+      display: none;
+      z-index: 40;
+    }
+
+    #ranking h2 {
+      text-align: center;
+      margin: 0 0 15px 0;
+      font-size: 28px;
+      text-shadow: 0 0 8px #00bbeeaa;
+    }
+
+    #ranking ol {
+      padding-inline-start: 20px;
+      font-size: 20px;
+      margin-block-end: 15px;
+    }
+
+    #newScoreForm {
+      text-align: center;
+    }
+
+    #newScoreForm input[type="text"] {
+      padding: 8px 12px;
+      font-size: 18px;
+      inline-size: 80%;
+      border-radius: 8px;
+      border: none;
+      margin-block-end: 10px;
+    }
+
+    #newScoreForm button {
+      background: #00f6ff;
+      color: #003344;
+      font-weight: 700;
+      font-size: 18px;
+      padding: 8px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 12px #00f6ffcc;
+      transition: background 0.3s ease;
+    }
+
+    #newScoreForm button:hover {
+      background: #00c8ff;
+      box-shadow: 0 0 20px #00c8ffdd;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div id="gameArea">
+    <div class="player" id="player"></div>
+    <div class="enemy" id="enemy"></div>
+    <div id="gameOver">Você foi pego! 😱</div>
+  </div>
+
+  <div id="infoPanel">
+    <div>Pontos: <span id="score">0</span></div>
+    <div>Tempo: <span id="time">0</span>s</div>
+    <div>Nível: <span id="level">1</span></div>
+  </div>
+  <button id="restartBtn">Reiniciar</button>
+
+  <!-- Ranking Modal -->
+  <div id="ranking">
+    <h2>Ranking - Top 5</h2>
+    <ol id="rankingList"></ol>
+    <div id="newScoreForm" style="display:none;">
+      <p>Você entrou no ranking! Digite seu nome:</p>
+      <input type="text" id="playerName" maxlength="10" placeholder="Seu nome" />
+      <br />
+      <button id="saveScoreBtn">Salvar</button>
+    </div>
+  </div>
+
+  <!-- Sons -->
+  <audio id="soundPointEasy" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" preload="auto"></audio>
+  <audio id="soundPointHard" src="https://actions.google.com/sounds/v1/cartoon/pop.ogg" preload="auto"></audio>
+  <audio id="soundGameOver" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg" preload="auto"></audio>
+
+<script>
+  (() => {
+    const gameArea = document.getElementById('gameArea');
+    const player = document.getElementById('player');
+    const enemy = document.getElementById('enemy');
+    const gameOverDisplay = document.getElementById('gameOver');
+    const restartBtn = document.getElementById('restartBtn');
+    const scoreDisplay = document.getElementById('score');
+    const timeDisplay = document.getElementById('time');
+    const levelDisplay = document.getElementById('level');
+
+    const rankingModal = document.getElementById('ranking');
+    const rankingList = document.getElementById('rankingList');
+    const newScoreForm = document.getElementById('newScoreForm');
+    const playerNameInput = document.getElementById('playerName');
+    const saveScoreBtn = document.getElementById('saveScoreBtn');
+
+    const soundPointEasy = document.getElementById('soundPointEasy');
+    const soundPointHard = document.getElementById('soundPointHard');
+    const soundGameOver = document.getElementById('soundGameOver');
+
+    const gameWidth = gameArea.clientWidth;
+    const gameHeight = gameArea.clientHeight;
+
+    // Tamanhos dos elementos
+    const playerSize = 50;
+    const enemySize = 50;
+    const easyPointSize = 25;
+    const hardPointSize = 20;
+
+    // Estado do jogo
+    let playerPos, enemyPos;
+    let pointsEasy = [];
+    let pointsHard = [];
+    let score = 0;
+    let startTime;
+    let gameRunning = false;
+    let animationId;
+    let level = 1;
+
+    // Configurações base
+    const baseEasyPointsCount = 8;
+    const baseHardPointsCount = 4;  // Mantido fixo para menos poluição
+    const baseEnemySpeed = 1.5;
+    const enemySpeedIncreasePerLevel = 0.25;
+    const baseHardPointSpeed = 1.0;
+    const hardPointSpeedIncreasePerLevel = 0.15;
+
+    // Controle de movimento do jogador
+    let mousePos = { x: gameWidth / 2, y: gameHeight / 2 };
+    gameArea.addEventListener('mousemove', e => {
+      const rect = gameArea.getBoundingClientRect();
+      mousePos.x = e.clientX - rect.left;
+      mousePos.y = e.clientY - rect.top;
+      // Limitar dentro da área de jogo
+      mousePos.x = Math.max(playerSize / 2, Math.min(gameWidth - playerSize / 2, mousePos.x));
+      mousePos.y = Math.max(playerSize / 2, Math.min(gameHeight - playerSize / 2, mousePos.y));
+    });
+
+    // Gera posição aleatória dentro do gameArea para pontos
+    function randomPosition(size) {
+      return {
+        x: Math.random() * (gameWidth - size),
+        y: Math.random() * (gameHeight - size)
+      };
+    }
+
+    // Cria pontos fáceis (amarelos)
+    function createEasyPoints() {
+      pointsEasy.forEach(p => p.el.remove());
+      pointsEasy = [];
+      const count = baseEasyPointsCount + (level - 1) * 2;
+      for(let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.classList.add('point');
+        const pos = randomPosition(easyPointSize);
+        el.style.left = pos.x + 'px';  // Posiciona no DOM logo ao criar
+        el.style.top = pos.y + 'px';
+        gameArea.appendChild(el);
+        pointsEasy.push({
+          el,
+          pos
+        });
+      }
+    }
+
+    // Cria pontos difíceis (azuis)
+    function createHardPoints() {
+      pointsHard.forEach(p => p.el.remove());
+      pointsHard = [];
+      const count = baseHardPointsCount;  // Mantido fixo para menos pontos azuis
+      for(let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.classList.add('hardPoint');
+        const pos = randomPosition(hardPointSize);
+        el.style.left = pos.x + 'px';  // Posiciona no DOM logo ao criar
+        el.style.top = pos.y + 'px';
+        gameArea.appendChild(el);
+        pointsHard.push({
+          el,
+          pos,
+          vel: {
+            x: (Math.random() - 0.5) * (baseHardPointSpeed + (level - 1) * hardPointSpeedIncreasePerLevel),
+            y: (Math.random() - 0.5) * (baseHardPointSpeed + (level - 1) * hardPointSpeedIncreasePerLevel)
+          }
+        });
+      }
+    }
+
+    // Move pontos difíceis (azuis) e verifica colisões com paredes
+    function moveHardPoints() {
+      pointsHard.forEach(p => {
+        p.pos.x += p.vel.x;
+        p.pos.y += p.vel.y;
+
+        // Colisão com paredes
+        if(p.pos.x < 0) {
+          p.pos.x = 0;
+          p.vel.x = -p.vel.x;
+        } else if(p.pos.x > gameWidth - hardPointSize) {
+          p.pos.x = gameWidth - hardPointSize;
+          p.vel.x = -p.vel.x;
+        }
+        if(p.pos.y < 0) {
+          p.pos.y = 0;
+          p.vel.y = -p.vel.y;
+        } else if(p.pos.y > gameHeight - hardPointSize) {
+          p.pos.y = gameHeight - hardPointSize;
+          p.vel.y = -p.vel.y;
+        }
+
+        // Atualiza posição no DOM
+        p.el.style.left = p.pos.x + 'px';
+        p.el.style.top = p.pos.y + 'px';
+      });
+    }
+
+    // Move inimigo em direção ao jogador com velocidade crescente
+    function moveEnemyTowardsPlayer() {
+      const dx = playerPos.x - enemyPos.x;
+      const dy = playerPos.y - enemyPos.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if(dist > 1) {
+        const speed = baseEnemySpeed + (level - 1) * enemySpeedIncreasePerLevel;
+        enemyPos.x += (dx / dist) * speed;
+        enemyPos.y += (dy / dist) * speed;
+
+        // Limitar dentro da área do jogo
+        enemyPos.x = Math.max(0, Math.min(gameWidth - enemySize, enemyPos.x));
+        enemyPos.y = Math.max(0, Math.min(gameHeight - enemySize, enemyPos.y));
+      }
+    }
+
+    // Atualiza posição do jogador
+    function updatePlayerPosition() {
+      playerPos.x = mousePos.x - playerSize / 2;
+      playerPos.y = mousePos.y - playerSize / 2;
+      player.style.left = playerPos.x + 'px';
+      player.style.top = playerPos.y + 'px';
+    }
+
+    // Atualiza posição do inimigo no DOM
+    function updateEnemyPosition() {
+      enemy.style.left = enemyPos.x + 'px';
+      enemy.style.top = enemyPos.y + 'px';
+    }
+
+    // Verifica colisão entre dois retângulos
+    function isColliding(posA, sizeA, posB, sizeB) {
+      return !(posA.x + sizeA < posB.x ||
+               posA.x > posB.x + sizeB ||
+               posA.y + sizeA < posB.y ||
+               posA.y > posB.y + sizeB);
+    }
+
+    // Atualiza pontos fácil
+    function checkEasyPointsCollision() {
+      for(let i = pointsEasy.length - 1; i >= 0; i--) {
+        if(isColliding(playerPos, playerSize, pointsEasy[i].pos, easyPointSize)) {
+          // Remove ponto
+          pointsEasy[i].el.remove();
+          pointsEasy.splice(i, 1);
+          score += 1;
+          scoreDisplay.textContent = score;
+          soundPointEasy.currentTime = 0;
+          soundPointEasy.play();
+
+          if(pointsEasy.length === 0) {
+            nextLevel();
+          }
+        }
+      }
+    }
+
+    // Atualiza pontos difícil
+    function checkHardPointsCollision() {
+      for(let i = pointsHard.length - 1; i >= 0; i--) {
+        if(isColliding(playerPos, playerSize, pointsHard[i].pos, hardPointSize)) {
+          pointsHard[i].el.remove();
+          pointsHard.splice(i, 1);
+          score += 3;  // Pontuação maior por difícil
+          scoreDisplay.textContent = score;
+          soundPointHard.currentTime = 0;
+          soundPointHard.play();
+
+          if(pointsHard.length === 0) {
+            nextLevel();
+          }
+        }
+      }
+    }
+
+    // Verifica se o inimigo pegou o jogador
+    function checkEnemyCollision() {
+      if(isColliding(playerPos, playerSize, enemyPos, enemySize)) {
+        gameOver();
+      }
+    }
+
+    // Próximo nível
+    function nextLevel() {
+      level++;
+      levelDisplay.textContent = level;
+      createEasyPoints();
+      createHardPoints();
+    }
+
+    // Inicializa jogo
+    function startGame() {
+      score = 0;
+      level = 1;
+      scoreDisplay.textContent = score;
+      levelDisplay.textContent = level;
+      startTime = Date.now();
+      gameRunning = true;
+      gameOverDisplay.style.display = 'none';
+      restartBtn.style.display = 'none';
+      rankingModal.style.display = 'none';
+      playerNameInput.value = '';
+      newScoreForm.style.display = 'none';
+
+      // Posicionar jogador e inimigo centralizados inicialmente
+      playerPos = { x: gameWidth / 2 - playerSize / 2, y: gameHeight / 2 - playerSize / 2 };
+      enemyPos = { x: 50, y: 50 };
+
+      updatePlayerPosition();
+      updateEnemyPosition();
+
+      createEasyPoints();
+      createHardPoints();
+
+      loop();
+    }
+
+    // Loop do jogo (usando requestAnimationFrame para fluidez)
+    function loop() {
+      if(!gameRunning) return;
+
+      updatePlayerPosition();
+      moveEnemyTowardsPlayer();
+      updateEnemyPosition();
+      moveHardPoints();
+      checkEasyPointsCollision();
+      checkHardPointsCollision();
+      checkEnemyCollision();
+
+      // Atualiza tempo
+      const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+      timeDisplay.textContent = elapsedTime;
+
+      animationId = requestAnimationFrame(loop);
+    }
+
+    // Termina o jogo
+    function gameOver() {
+      gameRunning = false;
+      cancelAnimationFrame(animationId);
+      gameOverDisplay.style.display = 'block';
+      restartBtn.style.display = 'block';
+      soundGameOver.play();
+
+      // Atualiza ranking
+      updateRanking(score);
+    }
+
+    // Reinicia jogo
+    restartBtn.addEventListener('click', () => {
+      startGame();
+    });
+
+    // Ranking - localStorage
+    const rankingKey = 'pegaPegaRanking';
+
+    function getRanking() {
+      const rankingJSON = localStorage.getItem(rankingKey);
+      if(rankingJSON) {
+        return JSON.parse(rankingJSON);
+      }
+      return [];
+    }
+
+    function saveRanking(ranking) {
+      localStorage.setItem(rankingKey, JSON.stringify(ranking));
+    }
+
+    // Atualiza ranking após game over
+    function updateRanking(finalScore) {
+      let ranking = getRanking();
+      // Verifica se entrou no top 5
+      if(ranking.length < 5 || finalScore > ranking[ranking.length - 1].score) {
+        // Mostrar formulário para nome
+        newScoreForm.style.display = 'block';
+        rankingModal.style.display = 'block';
+        saveScoreBtn.onclick = () => {
+          const name = playerNameInput.value.trim() || 'Anon';
+          ranking.push({ name, score: finalScore });
+          ranking.sort((a, b) => b.score - a.score);
+          if(ranking.length > 5) ranking.pop();
+          saveRanking(ranking);
+          renderRanking(ranking);
+          newScoreForm.style.display = 'none';
+          saveScoreBtn.onclick = null;
+        };
+      } else {
+        rankingModal.style.display = 'block';
+        renderRanking(ranking);
+      }
+    }
+
+    // Renderiza ranking na modal
+    function renderRanking(ranking) {
+      rankingList.innerHTML = '';
+      if(ranking.length === 0) {
+        rankingList.innerHTML = '<li>Nenhum registro ainda</li>';
+      } else {
+        ranking.forEach(entry => {
+          const li = document.createElement('li');
+          li.textContent = `${entry.name} - ${entry.score} pts`;
+          rankingList.appendChild(li);
+        });
+      }
+    }
+
+    // Começa o jogo pela primeira vez
+    startGame();
+
+  })();
+</script>
+
+</body>
+</html>
